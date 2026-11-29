@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=yes"
+    />
+    <title>Warkop Seruput | Kopi Sulawesi Selatan</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="order-notif" id="toastMsg">✨</div>
+
+    <!-- ================= NAVBAR ================= -->
+    <header class="navbar">
+      <div class="nav-container">
+        <div class="logo">Warkop<span>Seruput</span></div>
+
+        <ul class="nav-links" id="navLinks">
+          <li><a href="#home">Beranda</a></li>
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#tentang">Tentang</a></li>
+          <li><a href="#info">Lokasi</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <button class="icon-btn" id="cartBtn" title="Keranjang">
+            <i class="fas fa-shopping-bag"></i>
+            <span class="cart-count" id="cartCount">0</span>
+          </button>
+
+          <div class="user-wrap">
+            <button class="btn-login" id="authBtn">Masuk</button>
+            <div class="user-menu" id="userMenu">
+              <div class="um-head">
+                <strong id="umName">—</strong>
+                <small id="umRole">—</small>
+              </div>
+              <button data-act="orders">
+                <i class="fas fa-receipt"></i> Pesanan Saya
+              </button>
+              <button data-act="admin" id="umAdmin">
+                <i class="fas fa-gauge-high"></i> Dashboard Admin
+              </button>
+              <button data-act="logout">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+              </button>
+            </div>
+          </div>
+
+          <button class="hamburger-btn" id="menuToggle">
+            <i class="fas fa-bars"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ================= HERO ================= -->
+      <section id="home" class="hero">
+        <div class="container">
+          <div class="hero-text">
+            <div class="badge">Kopi Sulawesi Selatan • Sejak 2025</div>
+            <h1>Seruput <br />Nikmatnya Kopi Sultan</h1>
+            <p>
+              Racikan biji pilihan dari Toraja, Enrekang, dan Mamasa. Setiap
+              tegukan membawa aroma khas tanah Bugis-Makassar.
+            </p>
+            <div class="btn-group">
+              <a href="#menu" class="btn btn-primary"
+                >Lihat Menu <i class="fas fa-chevron-right"></i
+              ></a>
+              <a href="#info" class="btn btn-outline">Lokasi Kami</a>
+            </div>
+          </div>
+          <div class="hero-image">
+            <!-- Gambar Hero -->
+            <img src="01_toraja_sesean_sapan.jpg" alt="Kopi Sulawesi" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TIM ================= -->
+      <section id="tim" class="tim-section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-subtitle">• Kru Warkop Seruput •</div>
+            <h2>Tim Seruput</h2>
+            <p style="color: #cec2ae; margin-top: 8px">
+              Yang bikin kopimu makin jos dan suasana makin greget
+            </p>
+          </div>
+          <div class="tim-table-wrapper">
+            <table class="tim-table">
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Panggilan</th>
+                  <th>Peran</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="Nama">Aisyah</td>
+                  <td data-label="Panggilan Warkop">"Mbak aiss"</td>
+                  <td data-label="Peran">🏠 Pemilik Warkop</td>
+                </tr>
+                <tr>
+                  <td data-label="Nama">Nandita</td>
+                  <td data-label="Panggilan Warkop">"Kak dita"</td>
+                  <td data-label="Peran">📋 Pengurus Warkop</td>
+                </tr>
+                <tr>
+                  <td data-label="Nama">Ripal</td>
+                  <td data-label="Panggilan Warkop">"Mas ipal"</td>
+                  <td data-label="Peran">☕ Barista</td>
+                </tr>
+                <tr>
+                  <td data-label="Nama">Said</td>
+                  <td data-label="Panggilan Warkop">"Bang Say"</td>
+                  <td data-label="Peran">🍽️ Pelayan (Cepat & Ramah)</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="tim-caption">
+              <i class="fas fa-laugh-beam"></i> Mereka yang siap seruputin canda
+              & tawa tiap harinya
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= MENU (Dinamis dengan Gambar) ================= -->
+      <section id="menu" class="menu-section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-subtitle">
+              • Racikan Khas Sulawesi Selatan •
+            </div>
+            <h2>Menu Kopi Andalan</h2>
+            <p style="color: #cec2ae; margin-top: 8px">
+              Klik menu untuk masuk keranjang, lalu bayar via
+              <strong>Transfer BSI</strong> atau <strong>Transfer BRI</strong>.
+            </p>
+          </div>
+          <div class="menu-grid" id="menuContainer"></div>
+        </div>
+      </section>
+
+      <!-- ================= TENTANG (Gambar Suasana Warkop) ================= -->
+      <section id="tentang" class="about-section">
+        <div class="container">
+          <div class="about-wrapper">
+            <div class="about-img">
+              <!-- Gambar Suasana Warkop Baru Anda -->
+              <img src="13_suasana_warkop.jpg" alt="Suasana Warkop Seruput" />
+            </div>
+            <div class="about-text">
+              <div class="section-subtitle">Warisan Rasa</div>
+              <h3>Warkop Seruput</h3>
+              <p>
+                Hadir untuk para pencinta kopi sejati. Kami menyajikan racikan
+                otentik dari biji kopi pilihan Sulawesi Selatan.
+              </p>
+              <p>
+                Pesan langsung dari website, bayar pakai
+                <strong>Transfer Bank BSI</strong> atau
+                <strong>Transfer Bank BRI</strong>, lalu pantau status pesananmu
+                sampai siap diseruput.
+              </p>
+              <div class="contact-info-elegan">
+                <i class="fab fa-whatsapp" style="color: #25d366"></i>
+                <span style="font-weight: 700"
+                  >Order via WhatsApp: 0823 5555 1946</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INFO ================= -->
+      <section id="info" class="info-section">
+        <div class="container">
+          <div class="info-wrapper">
+            <div class="info-card">
+              <i class="fas fa-map-pin"></i>
+              <h4>Lokasi Warkop</h4>
+              <p>Jl. Sultan Alauddin No.259</p>
+              <p>Gn. Sari, Kec. Rappocini</p>
+              <p>Kota Makassar, Sulawesi Selatan 90221</p>
+              <p style="font-size: 0.8rem">📍 Dekat Kampus Unismuh Makassar</p>
+              <a
+                href="https://www.google.com/maps/dir/?api=1&destination=Unismuh+Makassar+Jl.+Sultan+Alauddin+No.259+Makassar"
+                target="_blank"
+                class="btn-maps"
+              >
+                <i class="fas fa-location-dot"></i> Lihat di Google Maps
+              </a>
+            </div>
+
+            <div class="info-card">
+              <i class="fas fa-building-columns"></i>
+              <h4>Pembayaran</h4>
+              <p style="font-size: 0.85rem; color: #b9ccc3">
+                Transfer via BSI &amp; BRI
+              </p>
+              <div class="pay-mini">
+                <div>
+                  <small>BSI</small>
+                  <strong id="infoRekBsi">7331717163</strong>
+                </div>
+                <button class="copy-btn" data-copy="7331717163" id="copyBsi">
+                  <i class="fas fa-copy"></i>
+                </button>
+              </div>
+              <div class="pay-mini">
+                <div>
+                  <small>BRI</small>
+                  <strong id="infoRek">760301019913538</strong>
+                </div>
+                <button
+                  class="copy-btn"
+                  data-copy="760301019913538"
+                  id="copyBri"
+                >
+                  <i class="fas fa-copy"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <i class="far fa-clock"></i>
+              <h4>Jam Seruput</h4>
+              <p>Senin - Jumat: 08.00 - 22.00</p>
+              <p>Sabtu - Minggu: 07.00 - 23.00</p>
+              <a
+                href="https://wa.me/6282355551946?text=Halo%20Warkop%20Seruput%2C%20saya%20mau%20order%20kopi"
+                target="_blank"
+                class="btn-wa-small"
+              >
+                <i class="fab fa-whatsapp"></i> Chat &amp; Order
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="map-footer">
+      <div class="container">
+        <div
+          class="map-container"
+          onclick="
+            window.open(
+              'https://www.google.com/maps/dir/?api=1&destination=Unismuh+Makassar+Jl.+Sultan+Alauddin+No.259+Makassar',
+              '_blank',
+            )
+          "
+        >
+          <iframe
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3973.890169789427!2d119.42426941474411!3d-5.137522196121596!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dbefd7e4c8b7b1f%3A0x9b7b2b3b3b3b3b3b!2sUniversitas%20Muhammadiyah%20Makassar!5e0!3m2!1sid!2sid!4v1699999999999!5m2!1sid!2sid"
+            width="100%"
+            height="280"
+            style="border: 0; pointer-events: none"
+            allowfullscreen=""
+            loading="lazy"
+          >
+          </iframe>
+        </div>
+        <div class="map-caption">
+          <i class="fas fa-hand-pointer"></i> Klik peta untuk navigasi ke Warkop
+          Seruput (Unismuh Makassar)
+        </div>
+      </div>
+    </footer>
+
+    <!-- ================= MODAL: LOGIN ================= -->
+    <div class="modal-backdrop" id="loginModal">
+      <div class="modal">
+        <div class="modal-head">
+          <h3 id="loginTitle">Masuk</h3>
+          <button class="modal-close" data-close="loginModal">✕</button>
+        </div>
+        <p class="modal-sub">
+          Masuk untuk memesan, membayar, dan memantau status pesananmu.
+        </p>
+
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-mode="login">Masuk</button>
+          <button class="auth-tab" data-mode="register">Daftar</button>
+        </div>
+
+        <form id="authForm">
+          <div class="field" id="fieldName" hidden>
+            <label>Nama Lengkap</label>
+            <input
+              class="field-input"
+              id="regName"
+              placeholder="Contoh: Andi Saputra"
+            />
+          </div>
+          <div class="field">
+            <label>Username</label>
+            <input
+              class="field-input"
+              id="authUser"
+              placeholder="username"
+              autocomplete="username"
+            />
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input
+              type="password"
+              class="field-input"
+              id="authPass"
+              placeholder="••••••"
+              autocomplete="current-password"
+            />
+          </div>
+          <button type="submit" class="btn-main" id="authSubmit">
+            <i class="fas fa-right-to-bracket"></i> Masuk
+          </button>
+        </form>
+
+        <div class="demo-hint">
+          <strong>Akun demo:</strong><br />
+          Admin — <code>admin</code> / <code>admin123</code><br />
+          Pelanggan — <code>pelanggan</code> / <code>pelanggan123</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: KERANJANG ================= -->
+    <div class="modal-backdrop" id="cartModal">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>Keranjang</h3>
+          <button class="modal-close" data-close="cartModal">✕</button>
+        </div>
+        <p class="modal-sub">Atur jumlah pesanan, lalu lanjut ke pembayaran.</p>
+
+        <div id="cartItems"></div>
+
+        <div class="cart-summary" id="cartSummary">
+          <div class="sum-row">
+            <span>Total</span>
+            <strong id="cartTotal">Rp 0</strong>
+          </div>
+          <div class="field">
+            <label>Catatan (opsional)</label>
+            <textarea
+              class="field-textarea"
+              id="orderNote"
+              rows="2"
+              placeholder="Contoh: kopi tanpa gula, dibungkus ya"
+            ></textarea>
+          </div>
+          <button class="btn-main" id="checkoutBtn">
+            <i class="fas fa-arrow-right"></i> Lanjut ke Pembayaran
+          </button>
+          <p class="hint" id="checkoutHint"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: PILIH PEMBAYARAN ================= -->
+    <div class="modal-backdrop" id="paymentModal">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>Pembayaran</h3>
+          <button class="modal-close" data-close="paymentModal">✕</button>
+        </div>
+        <p class="modal-sub">Pilih metode pembayaran, lalu buat pesanan.</p>
+
+        <div class="sum-row" style="margin-bottom: 0.9rem">
+          <span id="payItemCount">0 item</span>
+          <strong id="payTotal">Rp 0</strong>
+        </div>
+
+        <div class="pay-opts" id="payOpts">
+          <div class="pay-opt" data-method="bsi">
+            <div class="po-icon bsi-icon">
+              <i class="fas fa-building-columns"></i>
+            </div>
+            <div>
+              <strong>Transfer Bank BSI</strong>
+              <small id="payBsiHint">7331717163 • a.n. Warkop Seruput</small>
+            </div>
+            <i class="fas fa-circle-check po-check"></i>
+          </div>
+          <div class="pay-opt" data-method="bri">
+            <div class="po-icon bri-icon">
+              <i class="fas fa-building-columns"></i>
+            </div>
+            <div>
+              <strong>Transfer Bank BRI</strong>
+              <small id="payBriHint">a.n. Warkop Seruput</small>
+            </div>
+            <i class="fas fa-circle-check po-check"></i>
+          </div>
+        </div>
+
+        <button class="btn-main" id="createOrderBtn">
+          <i class="fas fa-receipt"></i> Buat Pesanan
+        </button>
+        <p class="hint">
+          Setelah pesanan dibuat, detail pembayaran akan langsung ditampilkan.
+        </p>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: INSTRUKSI PEMBAYARAN ================= -->
+    <div class="modal-backdrop" id="payInstrModal">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>Detail Pembayaran</h3>
+          <button class="modal-close" data-close="payInstrModal">✕</button>
+        </div>
+        <div id="payInstrBody"></div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: PESANAN SAYA ================= -->
+    <div class="modal-backdrop" id="ordersModal">
+      <div class="modal" style="max-width: 640px">
+        <div class="modal-head">
+          <h3>Pesanan Saya</h3>
+          <button class="modal-close" data-close="ordersModal">✕</button>
+        </div>
+        <p class="modal-sub">
+          Pantau status pembayaran &amp; pesananmu di sini.
+        </p>
+        <div id="myOrders"></div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL: PREVIEW GAMBAR ================= -->
+    <div class="modal-backdrop" id="imgModal">
+      <div class="modal" style="max-width: 520px">
+        <div class="modal-head">
+          <h3>Bukti Pembayaran</h3>
+          <button class="modal-close" data-close="imgModal">✕</button>
+        </div>
+        <img
+          id="imgModalSrc"
+          alt="Bukti pembayaran"
+          style="width: 100%; border-radius: 16px; display: block"
+        />
+      </div>
+    </div>
+
+    <!-- ================= ADMIN DASHBOARD ================= -->
+    <div class="admin-overlay" id="adminOverlay">
+      <div class="admin-shell">
+        <div class="admin-top">
+          <div class="logo">Warkop<span>Seruput</span> <em>Admin</em></div>
+          <button class="btn-ghost" id="adminClose">
+            <i class="fas fa-times"></i> Tutup
+          </button>
+        </div>
+
+        <div class="admin-tabs">
+          <button class="admin-tab active" data-tab="orders">🧾 Pesanan</button>
+          <button class="admin-tab" data-tab="menu">☕ Menu &amp; Harga</button>
+          <button class="admin-tab" data-tab="report">📊 Laporan</button>
+          <button class="admin-tab" data-tab="settings">⚙️ Pengaturan</button>
+        </div>
+
+        <div class="admin-body">
+          <div class="admin-panel" id="panel-orders"></div>
+
+          <div class="admin-panel" id="panel-menu" hidden>
+            <div class="admin-card">
+              <h4 id="menuFormTitle">Tambah Menu Baru</h4>
+              <div class="admin-grid">
+                <input class="field-input" id="mName" placeholder="Nama menu" />
+                <input
+                  class="field-input"
+                  id="mDesc"
+                  placeholder="Deskripsi singkat"
+                />
+                <input
+                  class="field-input"
+                  id="mPrice"
+                  type="number"
+                  min="0"
+                  placeholder="Harga (Rp)"
+                />
+                <input
+                  class="field-input"
+                  id="mImage"
+                  placeholder="Nama file gambar (contoh: 01_toraja_sesean_sapan.jpg)"
+                />
+              </div>
+              <input type="hidden" id="mId" />
+              <div class="form-actions">
+                <button
+                  class="btn-main"
+                  style="width: auto; padding: 0.7rem 1.6rem"
+                  id="saveMenuBtn"
+                >
+                  <i class="fas fa-floppy-disk"></i> Simpan Menu
+                </button>
+                <button class="btn-ghost" id="resetMenuBtn">
+                  Batal / Reset
+                </button>
+              </div>
+            </div>
+            <div class="admin-card">
+              <h4>Daftar Menu</h4>
+              <div class="table-scroll">
+                <table class="admin-table" id="menuTable"></table>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-panel" id="panel-report" hidden></div>
+          <div class="admin-panel" id="panel-settings" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
