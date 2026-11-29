@@ -1,0 +1,143 @@
+{
+  "version": 5,
+  "orderSeq": 2,
+  "users": [
+    {
+      "username": "admin",
+      "password": "eaa1af1f7c43b4d8d2d52df68f14a5b6:59d19ac08ff2d9c8ffa35c56540af44b16677351826eb8645927c1eedd4a5816",
+      "name": "Admin Warkop",
+      "role": "admin"
+    },
+    {
+      "username": "pelanggan",
+      "password": "b123af8e8eb0d7117472df95ecb74302:6410ebd908e8f98e2a10764b1bfe119e47ad819c492d99a75e497b4838c1d69b",
+      "name": "Pelanggan Setia",
+      "role": "customer"
+    }
+  ],
+  "menus": [
+    {
+      "id": "m1",
+      "name": "Toraja Sesean Sapan",
+      "desc": "Aroma rempah & coklat, dari ketinggian Sesean.",
+      "price": 25000,
+      "image": "01_toraja_sesean_sapan.jpg"
+    },
+    {
+      "id": "m2",
+      "name": "Kopi Palopo Malino",
+      "desc": "Sejuknya Malino, rasanya bold dan bersih.",
+      "price": 22000,
+      "image": "02_kopi_palopo_malino.jpg"
+    },
+    {
+      "id": "m3",
+      "name": "Luwak Toraja Himalaya",
+      "desc": "Premium, smooth, tidak asam. Langka.",
+      "price": 45000,
+      "image": "03_luwak_toraja_himalaya.jpg"
+    },
+    {
+      "id": "m4",
+      "name": "Arabika Enrekang Daeng",
+      "desc": "Signature Daeng, manis gula aren & fruity.",
+      "price": 28000,
+      "image": "04_arabika_enrekang_daeng.jpg"
+    },
+    {
+      "id": "m5",
+      "name": "Sulotco Sulawesi Espresso",
+      "desc": "Espresso khas Sulawesi, kental dan pekat.",
+      "price": 20000,
+      "image": "05_sulotco_sulawesi_espresso.jpg"
+    },
+    {
+      "id": "m6",
+      "name": "Robusta Pinrang Highlander",
+      "desc": "Pahitnya pas, untuk yang suka kopi kuat.",
+      "price": 18000,
+      "image": "06_robusta_pinrang_highlander.jpg"
+    },
+    {
+      "id": "m7",
+      "name": "Kopi Balla Etnik Toraja",
+      "desc": "Diseduh di rumah adat, rasa budaya Toraja.",
+      "price": 30000,
+      "image": "07_kopi_balla_etnik_toraja.jpg"
+    },
+    {
+      "id": "m8",
+      "name": "Mamasa Honey Process",
+      "desc": "Manis alami madu, proses honey yang langka.",
+      "price": 32000,
+      "image": "08_mamasa_honey_process.jpg"
+    },
+    {
+      "id": "m9",
+      "name": "Tana Toraja Saluka",
+      "desc": "Rasa cokelat pekat",
+      "price": 23000,
+      "image": "09_tana_toraja_saluka.jpg"
+    },
+    {
+      "id": "m10",
+      "name": "Kapal Phinisi Ice Blend",
+      "desc": "Es kopi segar vanilla",
+      "price": 24000,
+      "image": "10_kapal_phinisi_ice_blend.jpg"
+    },
+    {
+      "id": "m11",
+      "name": "Kopi Selayar Oceanic",
+      "desc": "Biji kopi pesisir Pulau Selayar",
+      "price": 26000,
+      "image": "11_kopi_selayar_oceanic.jpg"
+    },
+    {
+      "id": "m12",
+      "name": "Kaledupa Robusta",
+      "desc": "Robusta dari Kepulauan Wakatobi",
+      "price": 21000,
+      "image": "12_kaledupa_robusta.jpg"
+    }
+  ],
+  "orders": [
+    {
+      "id": "WS-001",
+      "user": "pelanggan",
+      "name": "Pelanggan Setia",
+      "items": [
+        {
+          "id": "m2",
+          "name": "Kopi Palopo Malino",
+          "price": 22000,
+          "qty": 1
+        }
+      ],
+      "total": 22000,
+      "note": "",
+      "payment": {
+        "method": "bsi",
+        "status": "lunas",
+        "proof": null,
+        "paidAt": "2026-11-29T07:02:16.535Z"
+      },
+      "status": "selesai",
+      "createdAt": "2026-11-29T07:02:15.209Z",
+      "updatedAt": "2026-11-29T07:03:10.498Z"
+    }
+  ],
+  "settings": {
+    "bsiName": "BSI",
+    "bsiAccount": "7331717163",
+    "bsiHolder": "Warkop Seruput",
+    "bankName": "BRI",
+    "bankAccount": "760301019913538",
+    "bankHolder": "Warkop Seruput",
+    "waNumber": "6282355551946"
+  },
+  "sessions": {
+    "9df19af71ba8e031abf355f974bfb7cb029280eb284c2b88": "admin",
+    "d48a20993f4b53669f1e4862ff2a37f6786636db54592b16": "pelanggan"
+  }
+}

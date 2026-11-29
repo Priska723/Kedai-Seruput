@@ -2,12 +2,8 @@
    1. DATA LAYER
    ===================================================================== */
 const KEYS = {
-    users:    'ws_users',
-    menus:    'ws_menus',
-    orders:   'ws_orders',
-    session:  'ws_session',
-    cart:     'ws_cart',
-    settings: 'ws_settings'
+    session: 'ws_session',   // disimpan per-tab (sessionStorage)
+    cart:    'ws_cart'       // keranjang disimpan di perangkat pelanggan
 };
 
 const fmt = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -36,11 +32,6 @@ const DEFAULT_MENUS = [
     { id:'m12', name:'Kaledupa Robusta',           desc:'Robusta dari Kepulauan Wakatobi',               price:21000, image:'12_kaledupa_robusta.jpg' }
 ];
 
-const DEFAULT_USERS = [
-    { username:'admin',     password:'admin123',     name:'Admin Warkop',    role:'admin' },
-    { username:'pelanggan', password:'pelanggan123', name:'Pelanggan Setia', role:'customer' }
-];
-
 const DEFAULT_SETTINGS = {
     bsiName:      'BSI',
     bsiAccount:   '7331717163',
@@ -52,40 +43,135 @@ const DEFAULT_SETTINGS = {
 };
 
 const read  = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } };
-const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-function initStore() {
-    let menus = read(KEYS.menus, null);
-    if (!menus || !menus[0] || !menus[0].hasOwnProperty('image') || (menus[8] && menus[8].image.includes('placehold.co'))) {
-        localStorage.setItem(KEYS.menus, JSON.stringify(DEFAULT_MENUS));
-    }
-    if (!localStorage.getItem(KEYS.users))    localStorage.setItem(KEYS.users, JSON.stringify(DEFAULT_USERS));
-    if (!localStorage.getItem(KEYS.orders))   localStorage.setItem(KEYS.orders, '[]');
-    if (!localStorage.getItem(KEYS.cart))     localStorage.setItem(KEYS.cart, '[]');
-    if (!localStorage.getItem(KEYS.settings)) localStorage.setItem(KEYS.settings, JSON.stringify(DEFAULT_SETTINGS));
-}
+/* Cache data dari server. Menu bawaan dipakai hanya sebagai tampilan
+   sementara sebelum server merespons. */
+let menusCache    = DEFAULT_MENUS.slice();
+let ordersCache   = [];
+let settingsCache = {};
+let stateVersion  = 0;
+let serverOnline  = null;
 
-const getUsers    = () => read(KEYS.users, []);
-const setUsers    = v  => write(KEYS.users, v);
-const getMenus    = () => read(KEYS.menus, []);
-const setMenus    = v  => write(KEYS.menus, v);
-const getOrders   = () => read(KEYS.orders, []);
+const getMenus    = () => menusCache;
+const getOrders   = () => ordersCache;
 const getCart     = () => read(KEYS.cart, []);
 const setCart     = v  => write(KEYS.cart, v);
-const getSettings = () => Object.assign({}, DEFAULT_SETTINGS, read(KEYS.settings, {}));
-const setSettings = v  => write(KEYS.settings, v);
+const getSettings = () => Object.assign({}, DEFAULT_SETTINGS, settingsCache);
 
-function saveOrders(orders) {
-    try { write(KEYS.orders, orders); } 
-    catch (err) {
-        const trimmed = orders.map((o, i) => i === orders.length - 1 ? o : Object.assign({}, o, { payment: Object.assign({}, o.payment, { proof: null }) }));
-        try { write(KEYS.orders, trimmed); showToast('⚠️ Penyimpanan penuh — bukti bayar lama dibersihkan'); } 
-        catch (e2) { showToast('❌ Gagal menyimpan pesanan'); }
+/* Sesi per-tab: admin & pelanggan bisa login bersamaan di 2 tab berbeda */
+function readSession() {
+    try { const r = sessionStorage.getItem(KEYS.session); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+}
+function saveSession(s) {
+    try { if (s) sessionStorage.setItem(KEYS.session, JSON.stringify(s)); else sessionStorage.removeItem(KEYS.session); } catch (e) {}
+}
+let session = readSession();
+
+/* ---------- Koneksi ke server ---------- */
+function setOnline(ok) {
+    if (serverOnline === ok) return;
+    serverOnline = ok;
+    let b = document.getElementById('offlineBanner');
+    if (!b) {
+        b = document.createElement('div');
+        b.id = 'offlineBanner';
+        b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#8B2E2E;color:#fff;padding:.6rem 1rem;text-align:center;font-size:.85rem;display:none';
+        b.textContent = location.protocol === 'file:'
+            ? '⚠️ Buka lewat server: jalankan "node server.js" lalu buka http://localhost:3000'
+            : '⚠️ Server tidak terhubung — pesanan belum bisa dikirim. Mencoba menyambung ulang…';
+        document.body.appendChild(b);
+    }
+    b.style.display = ok ? 'none' : 'block';
+}
+
+async function api(path, opts = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (session && session.token) headers.Authorization = 'Bearer ' + session.token;
+    let res;
+    try {
+        res = await fetch('/api' + path, {
+            method: opts.method || 'GET',
+            headers,
+            body: opts.body ? JSON.stringify(opts.body) : undefined
+        });
+    } catch (e) {
+        setOnline(false);
+        throw new Error('Server tidak terhubung');
+    }
+    setOnline(true);
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (res.status === 401 && session) forceLogout();
+    if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan');
+    return data;
+}
+
+function replaceOrder(o) {
+    const i = ordersCache.findIndex(x => x.id === o.id);
+    if (i >= 0) ordersCache[i] = o; else ordersCache.push(o);
+}
+
+/* Ambil data terbaru dari server (menu, pengaturan, pesanan).
+   force=true -> ambil penuh & tanpa notifikasi. */
+async function syncState(force = false) {
+    let d;
+    try { d = await api('/state?v=' + (force ? 0 : stateVersion)); }
+    catch (e) { return; }
+    if (d.changed === false) return;
+
+    const prev = new Map(ordersCache.map(o => [o.id, o.status + '|' + o.payment.status]));
+    const menusChanged = JSON.stringify(d.menus) !== JSON.stringify(menusCache);
+
+    stateVersion  = d.version;
+    menusCache    = d.menus;
+    settingsCache = d.settings;
+    ordersCache   = d.orders;
+
+    // Notifikasi perubahan pesanan
+    if (!force && session) {
+        let msg = null;
+        ordersCache.forEach(o => {
+            const sig = o.status + '|' + o.payment.status;
+            if (session.role === 'admin') {
+                if (!prev.has(o.id)) msg = `🔔 Pesanan baru ${o.id} dari ${o.name}`;
+                else if (prev.get(o.id) !== sig && o.payment.status === 'menunggu') msg = `💳 ${o.id} menunggu konfirmasi pembayaran`;
+            } else if (prev.has(o.id) && prev.get(o.id) !== sig) {
+                const wasPaid = prev.get(o.id).split('|')[1] === 'lunas';
+                msg = (o.payment.status === 'lunas' && !wasPaid)
+                    ? `✅ Pembayaran ${o.id} dikonfirmasi — ${STATUS_LABEL[o.status] || o.status}`
+                    : `📦 Pesanan ${o.id}: ${STATUS_LABEL[o.status] || o.status}`;
+            }
+        });
+        if (msg) showToast(msg);
+    }
+
+    if (menusChanged) {
+        renderMenuCards();
+        if (typeof adminOverlay !== 'undefined' && adminOverlay.classList.contains('open') && !panelMenu.hidden) renderAdminMenu();
+    }
+    syncInfoCards();
+    refreshOpenViews(prev);
+}
+
+/* Segarkan tampilan yang sedang terbuka */
+function refreshOpenViews(prev) {
+    if (session && session.role === 'admin' && adminOverlay.classList.contains('open')) {
+        const ae = document.activeElement;
+        const busy = ae && ae.classList && ae.classList.contains('status-select');
+        if (!busy) {
+            if (!panelOrders.hidden) renderAdminOrders();
+            if (!panelReport.hidden) renderAdminReport();
+        }
+    }
+    if (session && document.getElementById('ordersModal').classList.contains('open')) renderMyOrders();
+
+    if (document.getElementById('payInstrModal').classList.contains('open') && payInstrOrderId) {
+        const o = getOrders().find(x => x.id === payInstrOrderId);
+        if (o && (!prev || prev.get(o.id) !== o.status + '|' + o.payment.status)) renderPayInstructions(o);
     }
 }
 
-initStore();
-let session = read(KEYS.session, null);
 
 /* =====================================================================
    2. UTIL UI
@@ -192,42 +278,63 @@ userMenu.querySelectorAll('button[data-act]').forEach(btn => {
     });
 });
 
-authForm.addEventListener('submit', e => {
+authForm.addEventListener('submit', async e => {
     e.preventDefault();
     const username = authUser.value.trim().toLowerCase();
     const password = authPass.value;
-    const users = getUsers();
     if (!username || !password) { showToast('⚠️ Username dan password wajib diisi'); return; }
 
-    if (authMode === 'login') {
-        const found = users.find(u => u.username === username && u.password === password);
-        if (!found) { showToast('❌ Username atau password salah'); return; }
-        loginAs(found);
-    } else {
+    let body = { username, password };
+    let path = '/login';
+    if (authMode === 'register') {
         const name = regName.value.trim();
         if (!name) { showToast('⚠️ Nama lengkap wajib diisi'); return; }
         if (password.length < 6) { showToast('⚠️ Password minimal 6 karakter'); return; }
-        if (users.some(u => u.username === username)) { showToast('❌ Username sudah dipakai'); return; }
-        const newUser = { username, password, name, role: 'customer' };
-        users.push(newUser);
-        setUsers(users);
-        loginAs(newUser);
+        body.name = name;
+        path = '/register';
+    }
+
+    authSubmit.disabled = true;
+    try {
+        const data = await api(path, { method: 'POST', body });
+        loginAs(data);
+    } catch (err) {
+        showToast('❌ ' + err.message);
+    } finally {
+        authSubmit.disabled = false;
     }
 });
 
-function loginAs(user) {
-    session = { username: user.username, name: user.name, role: user.role };
-    write(KEYS.session, session);
+function loginAs(data) {
+    session = { token: data.token, username: data.user.username, name: data.user.name, role: data.user.role };
+    saveSession(session);
     updateAuthUI();
     closeModal('loginModal');
-    showToast(`☕ Selamat datang, ${user.name.split(' ')[0]}!`);
+    showToast(`☕ Selamat datang, ${session.name.split(' ')[0]}!`);
+    syncState(true); // muat pesanan milik akun ini
+}
+
+function clearSession() {
+    session = null;
+    saveSession(null);
+    ordersCache = [];
+    stateVersion = 0;
+    updateAuthUI();
+    adminOverlay.classList.remove('open');
+    document.body.style.overflow = '';
+    closeModal('ordersModal');
+    syncState(true);
 }
 
 function logout() {
-    session = null;
-    localStorage.removeItem(KEYS.session);
-    updateAuthUI();
+    api('/logout', { method: 'POST' }).catch(() => {});
+    clearSession();
     showToast('👋 Kamu sudah keluar');
+}
+
+function forceLogout() {
+    clearSession();
+    showToast('🔐 Sesi berakhir, silakan masuk lagi');
 }
 
 /* =====================================================================
@@ -384,47 +491,38 @@ function selectMethod(method) {
 payOpts.addEventListener('click', e => { const opt = e.target.closest('.pay-opt'); if (opt) selectMethod(opt.dataset.method); });
 checkoutBtn.addEventListener('click', openPaymentModal);
 
-document.getElementById('createOrderBtn').addEventListener('click', () => {
+document.getElementById('createOrderBtn').addEventListener('click', async () => {
     if (!session) { closeModal('paymentModal'); openLogin(); return; }
     const cart = getCart();
     if (!cart.length) { showToast('🛒 Keranjang masih kosong'); return; }
 
-    const order = {
-        id: newOrderId(),
-        user: session.username,
-        name: session.name,
-        items: cart.map(c => ({ id: c.id, name: c.name, price: c.price, qty: c.qty })),
-        total: cartTotalValue(),
-        note: orderNoteEl.value.trim(),
-        payment: { method: selectedMethod, status: 'belum', proof: null, paidAt: null },
-        status: 'menunggu_bayar',
-        createdAt: new Date().toISOString()
-    };
+    const btn = document.getElementById('createOrderBtn');
+    btn.disabled = true;
+    try {
+        // Harga & total dihitung ulang oleh server
+        const order = await api('/orders', {
+            method: 'POST',
+            body: {
+                items:  cart.map(c => ({ id: c.id, qty: c.qty })),
+                note:   orderNoteEl.value.trim(),
+                method: selectedMethod
+            }
+        });
+        replaceOrder(order);
 
-    const orders = getOrders();
-    orders.push(order);
-    saveOrders(orders);
+        setCart([]);
+        orderNoteEl.value = '';
+        updateCartUI();
 
-    setCart([]);
-    orderNoteEl.value = '';
-    updateCartUI();
-
-    closeModal('paymentModal');
-    showToast(`🧾 Pesanan ${order.id} dibuat — lanjut bayar`);
-    openPayInstructions(order.id);
-    
-    // Jika admin sedang buka dashboard di tab lain, trigger update
-    localStorage.setItem('ws_refresh_trigger', Date.now());
+        closeModal('paymentModal');
+        showToast(`🧾 Pesanan ${order.id} dibuat — lanjut bayar`);
+        openPayInstructions(order.id);
+    } catch (err) {
+        showToast('❌ ' + err.message);
+    } finally {
+        btn.disabled = false;
+    }
 });
-
-function newOrderId() {
-    const orders = getOrders();
-    let n = orders.length + 1;
-    let id = 'WS-' + String(n).padStart(3, '0');
-    while (orders.some(o => o.id === id)) { n++; id = 'WS-' + String(n).padStart(3, '0'); }
-    return id;
-}
-
 function openPayInstructions(orderId) {
     const order = getOrders().find(o => o.id === orderId);
     if (!order) return;
@@ -513,25 +611,20 @@ function renderPayInstructions(order) {
     if (paidBtn) paidBtn.addEventListener('click', () => markAsPaid(order.id));
 }
 
-function markAsPaid(orderId) {
-    const orders = getOrders();
-    const order = orders.find(o => o.id === orderId);
-    if (!order) return;
-
-    order.payment.status = 'menunggu';
-    order.payment.proof = pendingProof || order.payment.proof || null;
-    order.payment.paidAt = new Date().toISOString();
-    order.updatedAt = new Date().toISOString();
-
-    saveOrders(orders);
-    pendingProof = null;
-    renderPayInstructions(order);
-    showToast('✅ Terima kasih! Menunggu konfirmasi admin');
-    
-    // Trigger refresh for admin
-    localStorage.setItem('ws_refresh_trigger', Date.now());
-    
-    if (session) renderMyOrders();
+async function markAsPaid(orderId) {
+    try {
+        const order = await api('/orders/' + encodeURIComponent(orderId), {
+            method: 'PATCH',
+            body: { action: 'paid', proof: pendingProof || undefined }
+        });
+        replaceOrder(order);
+        pendingProof = null;
+        renderPayInstructions(order);
+        showToast('✅ Terima kasih! Menunggu konfirmasi admin');
+        if (session) renderMyOrders();
+    } catch (err) {
+        showToast('❌ ' + err.message);
+    }
 }
 
 function compressImage(file, maxW = 700, quality = .65) {
@@ -751,20 +844,17 @@ function renderAdminOrders() {
     `;
 }
 
-panelOrders.addEventListener('change', e => {
+panelOrders.addEventListener('change', async e => {
     if (!e.target.classList.contains('status-select')) return;
     const id = e.target.dataset.id;
-    const orders = getOrders();
-    const order = orders.find(o => o.id === id);
-    if (!order) return;
-    order.status = e.target.value;
-    order.updatedAt = new Date().toISOString();
-    saveOrders(orders);
-    showToast(`✅ Status ${id} → ${STATUS_LABEL[order.status]}`);
+    try {
+        const order = await api('/orders/' + encodeURIComponent(id), { method: 'PATCH', body: { status: e.target.value } });
+        replaceOrder(order);
+        showToast(`✅ Status ${id} → ${STATUS_LABEL[order.status]}`);
+    } catch (err) {
+        showToast('❌ ' + err.message);
+    }
     renderAdminOrders();
-    
-    // Trigger refresh for customer in other tabs
-    localStorage.setItem('ws_refresh_trigger', Date.now());
 });
 
 panelOrders.addEventListener('click', e => {
@@ -781,20 +871,15 @@ panelOrders.addEventListener('click', e => {
     }
 });
 
-function markOrderPaid(orderId) {
-    const orders = getOrders();
-    const order = orders.find(o => o.id === orderId);
-    if (!order) return;
-    order.payment.status = 'lunas';
-    order.payment.paidAt = order.payment.paidAt || new Date().toISOString();
-    if (order.status === 'menunggu_bayar') order.status = 'diproses'; // Otomatis masuk proses
-    order.updatedAt = new Date().toISOString();
-    saveOrders(orders);
-    showToast(`💰 ${orderId} ditandai LUNAS & Sedang Dibuat`);
+async function markOrderPaid(orderId) {
+    try {
+        const order = await api('/orders/' + encodeURIComponent(orderId), { method: 'PATCH', body: { paymentStatus: 'lunas' } });
+        replaceOrder(order);
+        showToast(`💰 ${orderId} ditandai LUNAS & Sedang Dibuat`);
+    } catch (err) {
+        showToast('❌ ' + err.message);
+    }
     renderAdminOrders();
-    
-    // Trigger refresh for customer in other tabs
-    localStorage.setItem('ws_refresh_trigger', Date.now());
 }
 
 /* ---------- 8b. Kelola Menu ---------- */
@@ -855,7 +940,7 @@ function resetMenuForm() {
 
 document.getElementById('resetMenuBtn').addEventListener('click', resetMenuForm);
 
-document.getElementById('saveMenuBtn').addEventListener('click', () => {
+document.getElementById('saveMenuBtn').addEventListener('click', async () => {
     const name = mName.value.trim();
     const desc = mDesc.value.trim();
     const price = Number(mPrice.value);
@@ -864,34 +949,35 @@ document.getElementById('saveMenuBtn').addEventListener('click', () => {
     if (!name) { showToast('⚠️ Nama menu wajib diisi'); return; }
     if (!price || price <= 0) { showToast('⚠️ Harga harus lebih dari 0'); return; }
 
-    const menus = getMenus();
     const editId = mId.value;
-
-    if (editId) {
-        const menu = menus.find(m => m.id === editId);
-        if (menu) { menu.name = name; menu.desc = desc; menu.price = price; menu.image = image; }
-        showToast('✅ Menu diperbarui');
-    } else {
-        menus.push({ id: 'm' + Date.now().toString(36), name, desc, price, image });
-        showToast('✅ Menu baru ditambahkan');
+    try {
+        if (editId) {
+            await api('/menus/' + encodeURIComponent(editId), { method: 'PUT', body: { name, desc, price, image } });
+            showToast('✅ Menu diperbarui');
+        } else {
+            await api('/menus', { method: 'POST', body: { name, desc, price, image } });
+            showToast('✅ Menu baru ditambahkan');
+        }
+        resetMenuForm();
+        await syncState(true);
+    } catch (err) {
+        showToast('❌ ' + err.message);
     }
-
-    setMenus(menus);
-    resetMenuForm();
-    renderAdminMenu();
-    renderMenuCards();
 });
 
-function deleteMenu(id) {
+async function deleteMenu(id) {
     const menu = getMenus().find(m => m.id === id);
     if (!menu) return;
     if (!confirm(`Hapus menu "${menu.name}"?`)) return;
-    setMenus(getMenus().filter(m => m.id !== id));
-    setCart(getCart().filter(c => c.id !== id));
-    updateCartUI();
-    renderAdminMenu();
-    renderMenuCards();
-    showToast('🗑️ Menu dihapus');
+    try {
+        await api('/menus/' + encodeURIComponent(id), { method: 'DELETE' });
+        setCart(getCart().filter(c => c.id !== id));
+        updateCartUI();
+        await syncState(true);
+        showToast('🗑️ Menu dihapus');
+    } catch (err) {
+        showToast('❌ ' + err.message);
+    }
 }
 
 /* ---------- 8c. Laporan Penjualan ---------- */
@@ -1016,20 +1102,26 @@ function renderAdminSettings() {
     const briAcc  = document.getElementById('setBankAccount');
     const briHold = document.getElementById('setBankHolder');
 
-    document.getElementById('savePaymentSettings').addEventListener('click', () => {
+    document.getElementById('savePaymentSettings').addEventListener('click', async () => {
         if (!bsiAcc.value.trim() || !bsiHold.value.trim() || !briAcc.value.trim() || !briHold.value.trim()) {
             showToast('⚠️ Semua data bank wajib diisi'); return;
         }
-        const cur = getSettings();
-        cur.bsiAccount  = bsiAcc.value.trim();
-        cur.bsiHolder   = bsiHold.value.trim();
-        cur.bankAccount = briAcc.value.trim();
-        cur.bankHolder  = briHold.value.trim();
-        setSettings(cur);
-        syncInfoCards();
-        showToast('✅ Pengaturan bank disimpan');
-        renderPayInstructionsForCurrentOrder();
-        localStorage.setItem('ws_refresh_trigger', Date.now());
+        try {
+            await api('/settings', {
+                method: 'PUT',
+                body: {
+                    bsiAccount:  bsiAcc.value.trim(),
+                    bsiHolder:   bsiHold.value.trim(),
+                    bankAccount: briAcc.value.trim(),
+                    bankHolder:  briHold.value.trim()
+                }
+            });
+            await syncState(true);
+            showToast('✅ Pengaturan bank disimpan');
+            renderPayInstructionsForCurrentOrder();
+        } catch (err) {
+            showToast('❌ ' + err.message);
+        }
     });
 }
 
@@ -1049,28 +1141,14 @@ menuToggle.addEventListener('click', e => { e.stopPropagation(); navLinks.classL
 navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', () => navLinks.classList.remove('active')));
 
 /* =====================================================================
-   10. SINKRONISASI REAL-TIME (CROSS-TAB)
+   10. SINKRONISASI REAL-TIME (POLLING KE SERVER)
+   Pesanan pelanggan muncul di dashboard admin (dan sebaliknya: status
+   dari admin muncul di "Pesanan Saya") otomatis dalam beberapa detik,
+   di perangkat mana pun.
    ===================================================================== */
-window.addEventListener('storage', (e) => {
-    // Mendeteksi jika ada perubahan data dari tab lain
-    if (e.key === KEYS.orders || e.key === 'ws_refresh_trigger') {
-        // Jika Admin sedang buka dashboard, refresh tabel pesanan
-        if (session && session.role === 'admin' && adminOverlay.classList.contains('open')) {
-            if (!panelOrders.hidden) renderAdminOrders();
-            if (!panelReport.hidden) renderAdminReport();
-        }
-        // Jika Pelanggan sedang buka pesanan saya, refresh status
-        if (session && session.role === 'customer' && document.getElementById('ordersModal').classList.contains('open')) {
-            renderMyOrders();
-        }
-        // Refresh instruksi pembayaran jika sedang terbuka
-        if (document.getElementById('payInstrModal').classList.contains('open') && payInstrOrderId) {
-            const updatedOrder = getOrders().find(o => o.id === payInstrOrderId);
-            if (updatedOrder) renderPayInstructions(updatedOrder);
-        }
-    }
-});
-
+const POLL_MS = 3000;
+setInterval(() => { if (!document.hidden) syncState(); }, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncState(); });
 /* =====================================================================
    11. INISIALISASI
    ===================================================================== */
@@ -1079,3 +1157,4 @@ renderCart();
 updateCartUI();
 updateAuthUI();
 syncInfoCards();
+syncState(true);
